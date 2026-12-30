@@ -2,7 +2,10 @@ import Phaser from "phaser";
 import type { AppContext } from "../app/context";
 import { GAME, WORLD } from "../config/game";
 import { createDisposer, type Disposer } from "../core/disposer";
+import { createStepper } from "../core/stepper";
 import { COLORS, CSS, FONT } from "../ui/theme";
+
+const stepper = createStepper(GAME.maxFrameMs);
 
 const CLOUDS = [
   { x: 260, y: 180, scale: 1.2, speed: 6 },
@@ -14,6 +17,7 @@ const CLOUDS = [
 
 export abstract class SkyScene extends Phaser.Scene {
   protected disposer: Disposer = createDisposer();
+  private finished = false;
   private clouds: Array<{ shape: Phaser.GameObjects.Ellipse[]; speed: number }> = [];
 
   protected get ctx(): AppContext {
@@ -21,10 +25,13 @@ export abstract class SkyScene extends Phaser.Scene {
   }
 
   protected advance(): void {
+    if (this.finished) return;
+    this.finished = true;
     this.ctx.machine.dispatch("DONE", this.ctx.now());
   }
 
   create(): void {
+    this.finished = false;
     this.disposer = createDisposer();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.disposer.dispose());
     this.drawSky();
@@ -35,10 +42,7 @@ export abstract class SkyScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (!this.ctx.settings.get().reducedMotion) this.driftClouds(delta);
-    if (this.ctx.timeScale === 1) return this.tick(delta);
-    for (let left = delta * this.ctx.timeScale; left > 0; left -= GAME.maxFrameMs) {
-      this.tick(Math.min(left, GAME.maxFrameMs));
-    }
+    stepper.run(delta, this.ctx.timeScale, (dt) => this.tick(dt), () => this.finished);
   }
 
   protected tick(_delta: number): void {}

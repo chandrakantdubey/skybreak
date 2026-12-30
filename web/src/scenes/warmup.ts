@@ -21,7 +21,7 @@ export class WarmupScene extends SkyScene {
   }
 
   protected override tick(delta: number): void {
-    this.elapsed += Math.min(delta, GAME.maxFrameMs);
+    this.elapsed += delta;
     const remaining = Math.ceil((GAME.warmupMs - this.elapsed) / 1000);
     if (remaining !== this.shown && remaining > 0) {
       this.shown = remaining;

@@ -56,7 +56,7 @@ export class ReactScene extends SkyScene {
   protected override tick(delta: number): void {
     const game = this.game_;
     if (!game) return;
-    game.update(Math.min(delta, GAME.maxFrameMs));
+    game.update(delta);
     if (game.phase !== this.shown) {
       this.shown = game.phase;
       this.drawPad(game.phase);

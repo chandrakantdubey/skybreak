@@ -56,7 +56,9 @@ try {
   };
   const growth = samples.length > 1 ? (samples.at(-1) as number) - (samples[0] as number) : 0;
   console.log(`runs completed: ${completed}, scores on server: ${entries.length}, heap growth: ${growth.toFixed(1)} MB`);
-  if (entries.length === 0) throw new Error("no scores reached the server");
+  if (entries.length < Math.min(completed, 100)) {
+    throw new Error(`${completed} runs completed but only ${entries.length} scores were stored`);
+  }
   if (growth > HEAP_BUDGET_MB) throw new Error(`heap grew ${growth.toFixed(1)} MB, budget ${HEAP_BUDGET_MB}`);
   console.log("soak passed");
 } finally {

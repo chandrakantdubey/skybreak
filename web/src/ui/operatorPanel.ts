@@ -24,16 +24,19 @@ export function mountOperatorPanel(options: OperatorPanelOptions): OperatorPanel
     <button data-action="reset" type="button">Reset today</button>
     <a data-action="export" href="/api/admin/export.csv" download="skybreak-scores.csv">Export CSV</a>
     <button data-action="mute" type="button"></button>
+    <label>Volume <input data-action="volume" type="range" min="0" max="1" step="0.05" /></label>
     <small>Ctrl+Shift+O to close</small>`;
   options.root.append(el);
   disposer.add(() => el.remove());
 
   const reset = el.querySelector<HTMLButtonElement>("[data-action=reset]")!;
   const mute = el.querySelector<HTMLButtonElement>("[data-action=mute]")!;
+  const volume = el.querySelector<HTMLInputElement>("[data-action=volume]")!;
   let armed = false;
 
   const renderMute = (): void => {
     mute.textContent = options.settings.get().sound ? "Mute" : "Unmute";
+    volume.value = String(options.settings.get().volume);
   };
   renderMute();
   disposer.add(options.settings.subscribe(renderMute));
@@ -48,6 +51,10 @@ export function mountOperatorPanel(options: OperatorPanelOptions): OperatorPanel
 
   disposer.listen(mute, "click", () => {
     options.settings.update({ sound: !options.settings.get().sound });
+  });
+
+  disposer.listen(volume, "input", () => {
+    options.settings.update({ volume: Number(volume.value) });
   });
 
   disposer.listen(reset, "click", () => {

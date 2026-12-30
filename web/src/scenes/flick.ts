@@ -49,7 +49,7 @@ export class FlickScene extends SkyScene {
   protected override tick(delta: number): void {
     const game = this.game_;
     if (!game) return;
-    game.update(Math.min(delta, GAME.maxFrameMs));
+    game.update(delta);
     this.draw(game);
     this.timer?.setText(String(Math.max(0, Math.ceil((GAME.phaseMs - game.elapsedMs) / 1000))));
     this.hits?.setText(String(game.stats.hits));

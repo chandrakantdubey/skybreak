@@ -40,7 +40,7 @@ export class TrackScene extends SkyScene {
     const game = this.game_;
     if (!game) return;
     const pointer = this.input.activePointer;
-    game.update(Math.min(delta, GAME.maxFrameMs), { x: pointer.x, y: pointer.y, down: pointer.isDown });
+    game.update(delta, { x: pointer.x, y: pointer.y, down: pointer.isDown });
     this.draw(game);
     if (game.onTarget !== this.wasOnTarget) {
       this.wasOnTarget = game.onTarget;

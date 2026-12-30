@@ -52,6 +52,14 @@ describe("operator panel", () => {
     expect(settings.get().sound).toBe(false);
   });
 
+  it("sets the volume through settings", () => {
+    const { settings } = setup();
+    const slider = document.querySelector<HTMLInputElement>("[data-action=volume]")!;
+    slider.value = "0.25";
+    slider.dispatchEvent(new Event("input"));
+    expect(settings.get().volume).toBe(0.25);
+  });
+
   it("links to the CSV export", () => {
     setup();
     const link = document.querySelector<HTMLAnchorElement>("[data-action=export]")!;
