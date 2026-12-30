@@ -5,3 +5,4 @@ coverage/
 .env
 snapshot.json
 scores.ndjson
+server/data/
