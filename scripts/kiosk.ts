@@ -1,22 +1,13 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { browserCandidates, findBrowser, windowsFor } from "./lib/kiosk";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.env.PORT ?? 8080);
 const url = `http://127.0.0.1:${port}`;
-const withBoard = process.argv.includes("--board");
 
-const CANDIDATES = [
-  process.env.CHROME_PATH,
-  "/usr/bin/chromium-browser",
-  "/usr/bin/chromium",
-  "/usr/bin/google-chrome",
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-];
-
-const browserPath = CANDIDATES.find((path) => path && existsSync(path));
+const browserPath = findBrowser(browserCandidates(process.env.CHROME_PATH), existsSync);
 if (!browserPath) {
   console.error("No Chrome or Chromium found. Set CHROME_PATH.");
   process.exit(1);
@@ -33,6 +24,13 @@ const server = spawn(process.execPath, ["--import", "tsx", "server/src/main.ts"]
   stdio: "inherit",
 });
 
+const children: ChildProcess[] = [server];
+const stop = (): void => {
+  for (const child of children) child.kill("SIGTERM");
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+
 async function waitForServer(): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
@@ -44,28 +42,20 @@ async function waitForServer(): Promise<void> {
   throw new Error("server did not start");
 }
 
-const children: ChildProcess[] = [server];
-const stop = (): void => {
-  for (const child of children) child.kill("SIGTERM");
-};
-process.on("SIGINT", stop);
-process.on("SIGTERM", stop);
-
 await waitForServer();
 
-const launch = (args: string[], profile: string): ChildProcess => {
-  const child = spawn(
-    browserPath,
-    [`--user-data-dir=/tmp/skybreak-${profile}`, "--no-first-run", "--disable-infobars", ...args],
-    { stdio: "ignore" },
-  );
-  children.push(child);
-  return child;
-};
-
-if (withBoard) launch([`--app=${url}/board`, "--window-position=1920,0", "--start-fullscreen"], "board");
-const game = launch([`--app=${url}`, "--kiosk", "--autoplay-policy=no-user-gesture-required"], "game");
-game.on("exit", () => {
-  stop();
-  process.exit(0);
+const windows = windowsFor(url, {
+  board: process.argv.includes("--board"),
+  boardX: Number(process.env.BOARD_X ?? 1920),
 });
+
+for (const window of windows) {
+  const child = spawn(browserPath, window.args, { stdio: "ignore" });
+  children.push(child);
+  if (window.name === "game") {
+    child.on("exit", () => {
+      stop();
+      process.exit(0);
+    });
+  }
+}

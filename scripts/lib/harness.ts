@@ -15,7 +15,11 @@ export interface ServerHandle {
 async function waitFor(check: () => Promise<boolean>, timeoutMs: number, what: string): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (await check().catch(() => false)) return;
+    try {
+      if (await check()) return;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("exited")) throw error;
+    }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`timed out waiting for ${what}`);
@@ -28,7 +32,18 @@ export async function startServer(port: number, dataDir: string): Promise<Server
     stdio: ["ignore", "ignore", "inherit"],
   });
   const url = `http://127.0.0.1:${port}`;
-  await waitFor(async () => (await fetch(`${url}/api/health`)).ok, 15000, "server");
+  let exited = false;
+  child.once("exit", () => {
+    exited = true;
+  });
+  await waitFor(
+    async () => {
+      if (exited) throw new Error(`server on port ${port} exited during startup`);
+      return (await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1000) })).ok;
+    },
+    15000,
+    "server",
+  );
   return {
     url,
     pid: child.pid as number,
@@ -47,15 +62,22 @@ export async function launchBrowser(): Promise<Browser> {
   });
 }
 
-export async function openGame(browser: Browser, url: string, query: string): Promise<Page> {
+export async function openGame(browser: Browser, url: string, query: string, startBot = true): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on("pageerror", (error) => console.error("page error:", error.message));
   await page.goto(`${url}/?debug=1&${query}`);
   await page.waitForFunction(() => Boolean((window as never as { __skybreak?: unknown }).__skybreak));
   await page.waitForTimeout(500);
-  await page.addScriptTag({ content: readFileSync(botPath, "utf8") });
+  if (startBot) await injectBot(page);
   return page;
 }
+
+export async function injectBot(page: Page): Promise<void> {
+  await page.addScriptTag({ content: readFileSync(botPath, "utf8") });
+}
+
+export const gameFps = (page: Page): Promise<number> =>
+  page.evaluate("Math.round(window.__skybreak.game.loop.actualFps)") as Promise<number>;
 
 export const botRuns = (page: Page): Promise<number> =>
   page.evaluate(() => (window as never as { __bot: { runs: number } }).__bot.runs);
