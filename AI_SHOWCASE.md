@@ -100,7 +100,7 @@ Tool for every entry so far: Kiro CLI. Time saved was not measured.
 
 **Correction.** Scores saved during an outage now wait in a queue and are sent in order when the server answers. Start-up now tells "no API on this host" apart from "server expected but down", so a kiosk browser that starts before the server keeps trying. The bot counts runs that reach the board, and the soak keeps the server down for 8 seconds so the outage path is always exercised. Result: 2 runs finished during the outage, 40 of 40 scores reached the server.
 
-**Evidence.** The commit after `24d781e`
+**Evidence.** `8f07997`
 
 ## Where AI did not help
 
