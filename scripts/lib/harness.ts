@@ -86,6 +86,12 @@ export async function measureFps(page: Page, ms = 5000): Promise<number> {
 export const botRuns = (page: Page): Promise<number> =>
   page.evaluate(() => (window as never as { __bot: { runs: number } }).__bot.runs);
 
+export const botBoards = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as never as { __bot: { boards: number } }).__bot.boards);
+
+export const pendingScores = (page: Page): Promise<number> =>
+  page.evaluate(() => (JSON.parse(localStorage.getItem("skybreak.pending") ?? "[]") as unknown[]).length);
+
 export const botState = (page: Page): Promise<string> =>
   page.evaluate(
     () =>

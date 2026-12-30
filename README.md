@@ -62,7 +62,8 @@ scripts/  Playwright bot for the end-to-end and soak tests, kiosk launcher
 - **Game logic is separate from rendering.** Each mode is a plain object in `web/src/core` that takes elapsed time and clicks and returns stats. The scenes only draw it, so the modes are unit tested without a browser.
 - **The server does not trust the client.** The client sends raw stats. The server checks that they are possible (hits not above clicks, human reaction times, phase length), then computes the score itself.
 - **Storage survives power cuts.** Each score is one line appended to `scores.ndjson` and synced to disk. On start the server loads the snapshot, replays newer lines and drops a torn last line. A test kills a writer with `SIGKILL` mid-write and checks the board reloads intact.
-- **Two stores, one interface.** `ServerStore` talks to the API. `LocalStore` uses local storage. `ResilientStore` uses the server and falls back to local when it is unreachable.
+- **Two stores, one interface.** `ServerStore` talks to the API. `LocalStore` uses local storage. `ResilientStore` uses the server and falls back to local when it is unreachable. Scores saved during an outage wait in a queue in local storage and are sent, in order, as soon as the server answers again.
+- **Start-up choice.** If `/api/health` answers, the game uses the server. If the host has no API (a 404, as on GitHub Pages), it uses local storage only. If the server is expected but not answering, for example when the kiosk browser starts first, the game keeps trying it.
 
 ### API
 

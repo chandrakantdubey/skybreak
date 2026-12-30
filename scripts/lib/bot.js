@@ -18,7 +18,7 @@
     fire("mouseup", x, y, 0);
   };
 
-  const bot = { runs: 0, last: "ATTRACT", running: true, goFrames: 0, held: false, lastClick: 0 };
+  const bot = { runs: 0, boards: 0, last: "ATTRACT", running: true, goFrames: 0, held: false, lastClick: 0 };
   window.__bot = bot;
 
   const frame = (time) => {
@@ -26,6 +26,7 @@
     const state = sk.ctx.machine.state;
     if (state !== bot.last) {
       if (state === "WARMUP") bot.runs += 1;
+      if (state === "BOARD") bot.boards += 1;
       if (bot.held) fire("mouseup", 960, 540, 0);
       bot.held = false;
       bot.last = state;

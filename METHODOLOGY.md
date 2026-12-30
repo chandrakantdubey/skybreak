@@ -38,9 +38,15 @@ Every screen was also checked by screenshot at 1920 × 1080.
 
 ## Measured results
 
-From the soak on a Linux laptop with Chromium using the GPU:
+Soak tests on a Linux laptop with Chromium using the GPU, at 20× game speed:
 
-- 50 runs at 20× speed with the server killed halfway: 50 runs completed, 50 scores stored, browser heap 20.0 to 20.7 MB.
-- Frame rate on the attract screen: 57 to 58 fps.
+| Test | Result |
+|---|---|
+| 15 min idle on the attract screen, then 500 runs, server killed halfway | No crash. Browser heap 18.7 MB before idle, 18.4 MB after, 20.6 MB after run 500 |
+| 40 runs, server killed and kept down for 8 s while 2 runs finished | 40 of 40 scores on the server, none left waiting. Heap growth -0.3 MB |
+
+The frame rate during the soaks ranged from 21 to 61 fps and followed the load from other processes on the machine. The idle frame-rate check therefore compares against its own starting value. The 55 fps budget is checked with `MIN_FPS=55` on the booth machine.
+
+The 500-run soak also showed that a score made while the server was down stayed in browser storage and never reached the board. The pending queue fixed this, and the 40-run soak above checks it.
 
 The scoring weights in `shared/src/config/scoring.ts` are first estimates. They are tuned from the playtest in `docs/playtest.md`.

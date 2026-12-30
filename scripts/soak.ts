@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import {
-  botRuns,
+  botBoards,
   injectBot,
   launchBrowser,
   measureFps,
   openGame,
+  pendingScores,
   startServer,
   waitForRuns,
   type ServerHandle,
@@ -22,6 +23,7 @@ const MIN_FPS = Number(process.env.MIN_FPS ?? 0);
 const MAX_FPS_DROP = 0.2;
 const HEAP_BUDGET_MB = 50;
 const SAMPLE_EVERY = 10;
+const OUTAGE_MS = Number(process.env.OUTAGE_MS ?? 8000);
 
 const rssMb = (pid: number): number => {
   const status = readFileSync(`/proc/${pid}/status`, "utf8");
@@ -69,18 +71,26 @@ try {
     if (!restarted && run >= RUNS / 2) {
       restarted = true;
       await server.kill("SIGKILL");
+      const outageRuns = await botBoards(page);
+      await page.waitForTimeout(OUTAGE_MS);
       server = await startServer(PORT, dir);
-      console.log(`run ${run}: server killed with SIGKILL and restarted`);
+      const played = (await botBoards(page)) - outageRuns;
+      console.log(`run ${run}: server killed with SIGKILL, down ${OUTAGE_MS / 1000} s, ${played} runs finished while down`);
     }
   }
 
-  const completed = await botRuns(page);
+  await page.evaluate("window.__bot.running = false");
+  await page.waitForFunction("window.__skybreak.ctx.machine.state === 'ATTRACT'", undefined, { timeout: 60000 });
+  await page.waitForTimeout(1000);
+  const completed = await botBoards(page);
+  const pending = await pendingScores(page);
   const csv = await (await fetch(`${server.url}/api/admin/export.csv`)).text();
   const stored = csv.trim().split("\n").length - 1;
   const growth = samples.length > 1 ? (samples.at(-1) as number) - (samples[0] as number) : 0;
   const finalFps = await measureFps(page);
   if (finalFps < MIN_FPS) throw new Error(`frame rate ${finalFps} fps is below ${MIN_FPS}`);
   console.log(`runs completed: ${completed}, scores on server: ${stored}, heap growth: ${growth.toFixed(1)} MB`);
+  if (pending > 0) throw new Error(`${pending} scores are still waiting to reach the server`);
   if (stored !== completed) throw new Error(`${completed} runs completed but ${stored} scores were stored`);
   if (growth > HEAP_BUDGET_MB) throw new Error(`heap grew ${growth.toFixed(1)} MB, budget ${HEAP_BUDGET_MB}`);
   console.log("soak passed");

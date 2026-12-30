@@ -92,6 +92,16 @@ Tool for every entry so far: Kiro CLI. Time saved was not measured.
 
 **Evidence.** `24d781e`
 
+## 10. A score lost during a server restart
+
+**What came back.** The 500-run soak finished with no crash and flat memory, then failed its own count check: 501 runs counted, 499 scores stored.
+
+**Investigation.** One missing score was the counter's fault. The bot counted a run when it started, so the 501st was still in progress. The other was real. After the server was killed it took longer to restart than the next run took, so that score fell back to browser storage as designed and then stayed there for good.
+
+**Correction.** Scores saved during an outage now wait in a queue and are sent in order when the server answers. Start-up now tells "no API on this host" apart from "server expected but down", so a kiosk browser that starts before the server keeps trying. The bot counts runs that reach the board, and the soak keeps the server down for 8 seconds so the outage path is always exercised. Result: 2 runs finished during the outage, 40 of 40 scores reached the server.
+
+**Evidence.** The commit after `24d781e`
+
 ## Where AI did not help
 
 - **Feel.** Whether the targets are too small or the drone too fast needs people. Scoring weights are guesses until the playtest.

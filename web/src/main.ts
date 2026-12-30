@@ -7,8 +7,10 @@ import { GAME, WORLD } from "./config/game";
 import { createRunRecorder } from "./core/runRecorder";
 import { createSettings } from "./core/settings";
 import { createLocalStore } from "./store/localStore";
+import { createPendingQueue } from "./store/pendingQueue";
 import { createResilientStore } from "./store/resilientStore";
 import { createServerStore } from "./store/serverStore";
+import { chooseStoreMode } from "./store/storeMode";
 import type { BoardStore } from "./store/types";
 import { AttractScene } from "./scenes/attract";
 import { BoardScene } from "./scenes/board";
@@ -26,15 +28,10 @@ const HEALTH_TIMEOUT_MS = 1500;
 const IDLE_CHECK_MS = 250;
 
 async function createStore(): Promise<BoardStore> {
-  const local = { ...createLocalStore({ storage: localStorage }), online: false };
-  if (new URLSearchParams(location.search).get("mode") === "local") return local;
-  try {
-    const response = await fetch("/api/health", { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
-    if (response.ok) return createResilientStore(createServerStore(""), local);
-  } catch {
-    return local;
-  }
-  return local;
+  const local = { ...createLocalStore({ storage: localStorage }), mode: "local" as const, online: false };
+  const probe = () => fetch("/api/health", { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
+  if ((await chooseStoreMode(location.search, probe)) === "local") return local;
+  return createResilientStore(createServerStore(""), local, createPendingQueue(localStorage));
 }
 
 async function start(): Promise<void> {

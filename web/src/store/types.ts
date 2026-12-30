@@ -23,5 +23,6 @@ export class RejectedError extends Error {
 }
 
 export interface BoardStore extends LeaderboardStore {
+  readonly mode: "server" | "local";
   readonly online: boolean;
 }

@@ -39,7 +39,10 @@ export class BoardScene extends SkyScene {
       const marker = e.id === mine ? ">" : " ";
       return `${marker} ${String(i + 1).padStart(2, " ")}.  ${e.initials}   ${String(e.score.total).padStart(4, " ")}   ${e.rank}`;
     });
-    if (!this.ctx.store.online) lines.push("", "Saved on this device");
+    if (!this.ctx.store.online) {
+      const note = this.ctx.store.mode === "server" ? "Saved. It joins the board when the server is back" : "Saved on this device";
+      lines.push("", note);
+    }
     this.body.setText(lines.join("\n"));
   }
 }
