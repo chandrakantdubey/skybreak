@@ -2,12 +2,11 @@ import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import {
+  buildEntry,
   checkPlausibility,
   dayKey,
   parseSubmission,
   percentile,
-  rankFor,
-  scoreRun,
   topEntries,
   type ScoreEntry,
 } from "@skybreak/shared";
@@ -34,6 +33,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   const today = (): ScoreEntry[] => log.entries().filter((e) => e.day === dayKey(now()));
 
+  const percentilesFor = (total: number) => ({
+    today: percentile(total, today()),
+    allTime: percentile(total, log.entries()),
+  });
+
   app.get("/api/health", async () => ({ status: "ok" }));
 
   app.post("/api/scores", async (request, reply) => {
@@ -42,20 +46,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const plausible = checkPlausibility(parsed.value.stats);
     if (!plausible.ok) return reply.code(422).send({ error: plausible.reason });
 
-    const score = scoreRun(parsed.value.stats);
-    const date = now();
-    const entry: ScoreEntry = {
-      id: randomUUID(),
-      initials: parsed.value.initials,
-      day: dayKey(date),
-      at: date.toISOString(),
-      score,
-      rank: rankFor(score.total),
-    };
-    const percentiles = {
-      today: percentile(score.total, today()),
-      allTime: percentile(score.total, log.entries()),
-    };
+    const entry = buildEntry(parsed.value, randomUUID(), now());
+    const percentiles = percentilesFor(entry.score.total);
     await log.addScore(entry);
     events.emit("score", entry);
     return reply.code(201).send({ entry, percentile: percentiles });
@@ -68,6 +60,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_LIMIT) : 10;
     const source = scope === "today" ? today() : log.entries();
     return { entries: topEntries(source, limit) };
+  });
+
+  app.get<{ Querystring: { total?: string } }>("/api/percentile", async (request, reply) => {
+    const total = Number(request.query.total);
+    if (!Number.isFinite(total) || total < 0 || total > 3000) {
+      return reply.code(400).send({ error: "invalid total" });
+    }
+    return percentilesFor(total);
   });
 
   app.get("/api/events", (request, reply) => {

@@ -4,7 +4,7 @@ export const LIMITS = {
   phaseMs: PHASE_MS,
   phaseToleranceMs: 1000,
   flick: {
-    maxSpawned: 120,
+    maxSpawned: 150,
     maxClicks: 400,
     minHitMs: 80,
     maxHitMs: 3000,

@@ -1,5 +1,6 @@
 export { LIMITS, PHASE_MS } from "./config/limits";
 export { RANKS, SCORING } from "./config/scoring";
+export { buildEntry } from "./leaderboard/entry";
 export { dayKey, percentile, topEntries } from "./leaderboard/board";
 export type { ScoreEntry } from "./leaderboard/board";
 export { createRng } from "./random/rng";

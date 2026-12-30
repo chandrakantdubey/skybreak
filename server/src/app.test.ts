@@ -85,6 +85,21 @@ describe("GET /api/scores", () => {
   });
 });
 
+describe("GET /api/percentile", () => {
+  it("compares a total against today and all time", async () => {
+    await post({ initials: "AAA", stats });
+    const response = await app.inject({ method: "GET", url: "/api/percentile?total=2600" });
+    expect(response.json()).toEqual({ today: 100, allTime: 100 });
+    const low = await app.inject({ method: "GET", url: "/api/percentile?total=100" });
+    expect(low.json()).toEqual({ today: 0, allTime: 0 });
+  });
+
+  it("rejects an invalid total", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/percentile?total=abc" });
+    expect(response.statusCode).toBe(400);
+  });
+});
+
 describe("admin routes", () => {
   it("resets only today's board", async () => {
     await post({ initials: "OLD", stats });
