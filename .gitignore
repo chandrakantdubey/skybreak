@@ -6,3 +6,7 @@ coverage/
 snapshot.json
 scores.ndjson
 server/data/
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
+.idea/dataSources.local.xml

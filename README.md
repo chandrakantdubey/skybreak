@@ -2,6 +2,8 @@
 
 A 90-second aim lab for an event booth. Players flick, track and react, then get a skill profile, a rank and a place on today's board.
 
+Play in the browser: https://chandrakantdubey.github.io/skybreak/ (scores stay on your device).
+
 Mouse only. One click starts a run. Everything is drawn in code and every sound is synthesized with WebAudio, so the game needs no assets, fonts or network.
 
 ## The run
@@ -85,9 +87,12 @@ npm run soak    # many runs back to back, kills the server halfway, checks heap 
 
 `soak` reads `RUNS` (default 50) and `TIME_SCALE` (default 20). The bot reads target positions through a debug hook that only exists with `?debug=1`.
 
-## Accessibility
+## More
 
-See [docs/a11y.md](docs/a11y.md).
+- [METHODOLOGY.md](METHODOLOGY.md): how it was built and verified
+- [TOOLING.md](TOOLING.md): which tool did what
+- [AI_SHOWCASE.md](AI_SHOWCASE.md): what the AI agents got wrong and how it was caught
+- [docs/a11y.md](docs/a11y.md): accessibility checklist
 
 ## License
 
