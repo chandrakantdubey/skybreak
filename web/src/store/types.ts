@@ -21,3 +21,7 @@ export interface LeaderboardStore {
 export class RejectedError extends Error {
   readonly rejected = true;
 }
+
+export interface BoardStore extends LeaderboardStore {
+  readonly online: boolean;
+}

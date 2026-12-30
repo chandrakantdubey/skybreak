@@ -1,13 +1,9 @@
-import type { LeaderboardStore } from "./types";
-
-export interface ResilientStore extends LeaderboardStore {
-  readonly online: boolean;
-}
+import type { BoardStore, LeaderboardStore } from "./types";
 
 export function createResilientStore(
   primary: LeaderboardStore,
   fallback: LeaderboardStore,
-): ResilientStore {
+): BoardStore {
   let online = true;
 
   const run = async <T>(call: (store: LeaderboardStore) => Promise<T>): Promise<T> => {
