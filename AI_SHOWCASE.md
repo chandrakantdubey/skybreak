@@ -90,7 +90,7 @@ Tool for every entry so far: Kiro CLI. Time saved was not measured.
 
 **Correction.** The idle check now fails only if the frame rate drops more than 20% between the start and end of the idle, which is what a leak would cause. The absolute 55 fps budget became an opt-in `MIN_FPS` setting for the booth machine.
 
-**Evidence.** The commit after `b026116`
+**Evidence.** `24d781e`
 
 ## Where AI did not help
 
