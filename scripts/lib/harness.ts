@@ -76,8 +76,12 @@ export async function injectBot(page: Page): Promise<void> {
   await page.addScriptTag({ content: readFileSync(botPath, "utf8") });
 }
 
-export const gameFps = (page: Page): Promise<number> =>
-  page.evaluate("Math.round(window.__skybreak.game.loop.actualFps)") as Promise<number>;
+export async function measureFps(page: Page, ms = 5000): Promise<number> {
+  const frames = (await page.evaluate(
+    `new Promise((resolve) => { let n = 0; const end = performance.now() + ${ms}; const f = (t) => { n++; if (t < end) requestAnimationFrame(f); else resolve(n); }; requestAnimationFrame(f); })`,
+  )) as number;
+  return Math.round((frames * 1000) / ms);
+}
 
 export const botRuns = (page: Page): Promise<number> =>
   page.evaluate(() => (window as never as { __bot: { runs: number } }).__bot.runs);

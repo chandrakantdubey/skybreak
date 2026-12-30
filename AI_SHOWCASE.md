@@ -82,6 +82,16 @@ Tool for every entry so far: Kiro CLI. Time saved was not measured.
 
 **Evidence.** `09a156f`
 
+## 9. An idle check that measured the machine, not the game
+
+**What came back.** An idle phase for the soak that failed when the frame rate after 15 minutes on the attract screen was below 55 fps. It failed at 40 fps.
+
+**Investigation.** Sampling every 30 seconds showed the rate rising and falling between 24 and 56 fps from the first sample, with a constant object and tween count. The browser's own frame callback showed the same numbers. Other processes had the 8-core machine at a load average near 8.
+
+**Correction.** The idle check now fails only if the frame rate drops more than 20% between the start and end of the idle, which is what a leak would cause. The absolute 55 fps budget became an opt-in `MIN_FPS` setting for the booth machine.
+
+**Evidence.** The commit after `b026116`
+
 ## Where AI did not help
 
 - **Feel.** Whether the targets are too small or the drone too fast needs people. Scoring weights are guesses until the playtest.

@@ -5,9 +5,9 @@ import { join } from "node:path";
 import type { Page } from "playwright-core";
 import {
   botRuns,
-  gameFps,
   injectBot,
   launchBrowser,
+  measureFps,
   openGame,
   startServer,
   waitForRuns,
@@ -18,7 +18,8 @@ const RUNS = Number(process.env.RUNS ?? 50);
 const TIME_SCALE = Number(process.env.TIME_SCALE ?? 20);
 const PORT = Number(process.env.SOAK_PORT ?? 18081);
 const IDLE_MINUTES = Number(process.env.IDLE_MINUTES ?? 0);
-const MIN_FPS = 55;
+const MIN_FPS = Number(process.env.MIN_FPS ?? 0);
+const MAX_FPS_DROP = 0.2;
 const HEAP_BUDGET_MB = 50;
 const SAMPLE_EVERY = 10;
 
@@ -44,14 +45,14 @@ const browser = await launchBrowser();
 try {
   const page = await openGame(browser, server.url, `timescale=${TIME_SCALE}`, false);
   if (IDLE_MINUTES > 0) {
-    const before = await heapMb(page);
-    console.log(`idling on the attract screen for ${IDLE_MINUTES} min`);
+    const before = { heap: await heapMb(page), fps: await measureFps(page) };
+    console.log(`idling on the attract screen for ${IDLE_MINUTES} min at ${before.fps} fps`);
     await page.waitForTimeout(IDLE_MINUTES * 60000);
-    const after = await heapMb(page);
-    const fps = await gameFps(page);
-    console.log(`after idle: heap ${before.toFixed(1)} -> ${after.toFixed(1)} MB, ${fps} fps`);
-    if (fps < MIN_FPS) throw new Error(`frame rate fell to ${fps} fps while idle`);
-    if (after - before > HEAP_BUDGET_MB) throw new Error(`heap grew ${(after - before).toFixed(1)} MB while idle`);
+    const after = { heap: await heapMb(page), fps: await measureFps(page) };
+    console.log(`after idle: heap ${before.heap.toFixed(1)} -> ${after.heap.toFixed(1)} MB, ${before.fps} -> ${after.fps} fps`);
+    if (after.fps < before.fps * (1 - MAX_FPS_DROP)) throw new Error(`frame rate dropped from ${before.fps} to ${after.fps} fps while idle`);
+    if (after.fps < MIN_FPS) throw new Error(`frame rate ${after.fps} fps is below ${MIN_FPS}`);
+    if (after.heap - before.heap > HEAP_BUDGET_MB) throw new Error(`heap grew ${(after.heap - before.heap).toFixed(1)} MB while idle`);
   }
   await injectBot(page);
   const samples: number[] = [];
@@ -62,7 +63,7 @@ try {
     if (run % SAMPLE_EVERY === 0) {
       const heap = await heapMb(page);
       samples.push(heap);
-      const fps = await gameFps(page);
+      const fps = await measureFps(page, 2000);
       console.log(`run ${run}: browser heap ${heap.toFixed(1)} MB, ${fps} fps, server rss ${rssMb(server.pid)} MB`);
     }
     if (!restarted && run >= RUNS / 2) {
@@ -77,6 +78,8 @@ try {
   const csv = await (await fetch(`${server.url}/api/admin/export.csv`)).text();
   const stored = csv.trim().split("\n").length - 1;
   const growth = samples.length > 1 ? (samples.at(-1) as number) - (samples[0] as number) : 0;
+  const finalFps = await measureFps(page);
+  if (finalFps < MIN_FPS) throw new Error(`frame rate ${finalFps} fps is below ${MIN_FPS}`);
   console.log(`runs completed: ${completed}, scores on server: ${stored}, heap growth: ${growth.toFixed(1)} MB`);
   if (stored !== completed) throw new Error(`${completed} runs completed but ${stored} scores were stored`);
   if (growth > HEAP_BUDGET_MB) throw new Error(`heap grew ${growth.toFixed(1)} MB, budget ${HEAP_BUDGET_MB}`);

@@ -85,7 +85,7 @@ npm run e2e     # one full run by a bot in headless Chromium against a real serv
 npm run soak    # many runs back to back, kills the server halfway, checks heap growth
 ```
 
-`soak` reads `RUNS` (default 50) and `TIME_SCALE` (default 20). The bot reads target positions through a debug hook that only exists with `?debug=1`.
+`soak` reads `RUNS` (default 50), `TIME_SCALE` (default 20), `IDLE_MINUTES` (default 0, time on the attract screen before playing) and `MIN_FPS` (default 0). The soak always fails if the frame rate drops more than 20% while idle. Set `MIN_FPS=55` on the booth machine to also enforce the frame budget. The bot reads target positions through a debug hook that only exists with `?debug=1`.
 
 ## More
 
